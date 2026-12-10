@@ -27,6 +27,7 @@ The printed recipe below is Framing B.
 """
 
 import sys
+from os import environ
 from pathlib import Path
 
 # Pinned by the in-session revision after the first run (lines=36,
@@ -77,7 +78,12 @@ more saffron.
 def main() -> int:
     text = RECIPE.strip("\n") + "\n"
     sys.stdout.write(text)
-    out_path = Path(__file__).resolve().parent / "entry.txt"
+    # Write entry.txt to $MAKEFUN_OUTPUT_DIR when the grader sets it (the
+    # grader mounts the repo read-only, so writing beside the script
+    # raises PermissionError); fall back to a local entry.txt otherwise.
+    out_dir = environ.get("MAKEFUN_OUTPUT_DIR")
+    out_path = Path(out_dir) / "entry.txt" if out_dir else Path("entry.txt")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(text, encoding="utf-8")
     back = out_path.read_text(encoding="utf-8")
     assert back == text, "entry.txt round-trip mismatch"
